@@ -3,6 +3,9 @@ local-tools.json
 .env
 .env.*
 .venv/
+venv/
+python/
+uv-cache/
 __pycache__/
 *.py[cod]
 
@@ -25,6 +28,10 @@ __pycache__/
 *.mp4
 *.zip
 dump.json
+landmarks.json
+Preview.html
+Build/
+Source/
 art/
 qa/
 delivery/
@@ -35,4 +42,9 @@ sdk/
 live2dcubismcore*.js
 *.safetensors
 *.ckpt
+*.jar
+*.class
+*.exe
+*.whl
+*.rgba
 node_modules/

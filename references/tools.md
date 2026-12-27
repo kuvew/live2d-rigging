@@ -1,10 +1,12 @@
 # 本機工具與交付
 
+首次從一張立繪建模時，請先走 [單圖建模](single-image.md)。預設啟動器會自行準備下列 Python 工具的環境，無須手動安裝 SDK、Python 或 See-through。以下指令供獨立盤點、精修及進階檢查使用。
+
 工具只讀來源，寫到新檔案或新目錄。先選目標專案的 QA 目錄，輸出放在匯出包之外。路徑含空格或中文時整段傳參數。以下為 PowerShell 範例，`$skill` 指向這份 SKILL.md 所在資料夾，`$model`、`$old` 分別是本版和前版的 model3.json 完整路徑。`$qa` 是這一輪獨立的檢查目錄，`$delivery` 是尚不存在的交付目錄。路徑可由現有專案解析，不要照抄別的角色。
 
 ## 選工具
 
-- 若需自動拆件，參閱 [See-through 本機流程](see-through.md)。`scripts/see_through.py` 使用另行安裝的 Windows 專用環境。PSD 盤點、播放包檢查與離線預覽都可獨立使用。
+- 若指定深度學習拆件，參閱 [See-through 本機流程](see-through.md)。`scripts/see_through.py` 使用另行安裝的 Windows 專用環境。PSD 盤點、播放包檢查與離線預覽都可獨立使用。
 
 - Python 3.10+。PSD 盤點使用 `psd-tools` 和 Pillow。播放包檢查使用 Pillow，對比貼圖與渲染另需 NumPy。先使用已有環境。僅需 PSD 盤點時讀 [原畫指南](artwork.md)。
 - 離線渲染另需 Node.js 和相容的 Cubism Core for Web。此技能不附 SDK、不下載素材。僅使用已確認可信的本機官方 `live2dcubismcore.min.js`，它會在 Node 內執行。不要把收到的模型包裡任意 JS 當作 SDK，也不要靠 VM 隔離執行未知程式。

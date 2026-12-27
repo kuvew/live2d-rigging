@@ -1,0 +1,650 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>角色預覽</title>
+<style>
+:root { color-scheme:light; --ink:#1b302e; --muted:#546966; --paper:#fbfcfa; --line:#d8e1dd; --accent:#086858 }
+* { box-sizing:border-box }
+[hidden] { display:none!important }
+body { margin:0; background:var(--paper); color:var(--ink); font:14px/1.5 "Segoe UI","Microsoft JhengHei",sans-serif; height:100vh; height:100dvh; display:grid; grid-template-rows:auto minmax(0,1fr); accent-color:var(--accent) }
+button,select { font:inherit; color:inherit; background:var(--paper); border:1px solid var(--line); padding:7px 12px; border-radius:6px; font-weight:600; cursor:pointer; transition:background .15s }
+button:hover,select:hover { background:#eaf1ed; border-color:#98aaa5 }
+button:disabled { opacity:.52; cursor:default }
+button[aria-pressed=true] { border-color:var(--accent); color:var(--accent); background:#def1e9 }
+button.primary { color:white; background:var(--accent); border-color:var(--accent); display:flex; gap:8px; align-items:center; white-space:nowrap }
+button.primary:hover { background:#074e43 }
+:focus-visible { outline:2px solid var(--accent); outline-offset:3px }
+::selection { background:#c7e8de }
+header,footer,.tools,.line { display:flex; align-items:center; gap:10px }
+header { padding:13px 22px; border-bottom:1px solid var(--line) }
+h1 { margin:0; font-size:19px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+header strong { color:var(--muted); font-weight:500; white-space:nowrap }
+header svg { color:var(--accent); flex:none }
+button svg { color:inherit }
+header button { margin-left:auto }
+main { display:grid; grid-template-columns:minmax(0,1fr) 332px; min-height:0 }
+.stage { display:grid; grid-template-rows:minmax(0,1fr) auto; min-width:0; min-height:0 }
+#board { min-height:0; position:relative; background:#e6ecea radial-gradient(#c6d2cf .8px, transparent 1px) 50%/18px 18px }
+#board[data-bg=light] { background:#fff }
+#board[data-bg=dark] { background:#182124 }
+#board[data-bg=alpha] { background:repeating-conic-gradient(#d7dbda 0% 25%,#f5f5f4 25% 50%) center / 28px 28px }
+canvas { width:100%; height:100%; display:block; touch-action:none }
+#notice { position:absolute; inset:0; place-items:center; padding:20px; background:var(--paper); color:var(--muted); text-align:center }
+#notice:not([hidden]) { display:grid }
+footer { justify-content:space-between; border-top:1px solid var(--line); padding:10px 16px }
+.tools { gap:5px }
+.tools button { min-width:36px; padding:6px 9px }
+.tools #scale { min-width:62px; font-variant-numeric:tabular-nums }
+.tools select { padding:6px 8px; max-width:100% }
+#pause { min-width:78px; display:flex; align-items:center; justify-content:center; gap:7px }
+aside { overflow:auto; scrollbar-color:#c2d4cd transparent; scrollbar-width:thin; border-left:1px solid var(--line); padding:0 21px }
+section { padding:20px 0 }
+section+section { border-top:1px solid var(--line) }
+h2 { font-size:15px; font-weight:650; margin:0 }
+.line { justify-content:space-between; margin-bottom:14px }
+small,p,output { color:var(--muted); font-size:12px }
+p { margin:12px 0 0; text-wrap:pretty }
+.choices { display:flex; flex-wrap:wrap; gap:7px }
+.choices button { font-size:13px; min-height:35px; overflow-wrap:anywhere; max-width:100% }
+#seek { width:100%; margin-top:12px }
+.options { display:grid; grid-template-columns:1fr 1fr; gap:12px }
+.options label { display:flex; align-items:center; gap:8px; cursor:pointer }
+input { margin:0; cursor:pointer }
+input[type=checkbox] { width:17px; height:17px }
+#reset { padding:4px 10px; font-size:13px }
+details { border-bottom:1px solid var(--line); padding:10px 0 }
+details:first-of-type { padding-top:0 }
+summary { color:var(--accent); font-weight:600; cursor:pointer; overflow-wrap:anywhere }
+.control { margin:12px 0 4px; display:grid; gap:4px 10px; grid-template-columns:minmax(0,1fr) auto; align-items:center; font-size:13px; overflow-wrap:anywhere }
+.control input { grid-column:1/-1; width:100%; height:18px }
+output,#count { font-variant-numeric:tabular-nums }
+@media(max-width:830px) {
+  main { grid-template-columns:minmax(0,1fr) 280px }
+  aside { padding:0 15px }
+  footer { padding:10px; gap:5px }
+}
+@media(max-width:685px) {
+  body { height:auto; display:block }
+  header { padding:10px 12px; gap:7px }
+  header strong { display:none }
+  header button { font-size:13px }
+  main { display:block }
+  .stage { height:60svh; min-height:305px }
+  aside { border-left:0; border-top:1px solid var(--line); overflow:visible }
+  footer { flex-wrap:wrap }
+  .tools { gap:3px }
+  .tools button { min-width:34px; padding:6px }
+  section { padding:15px 0 }
+}
+@media(prefers-reduced-motion:reduce) { * { transition:none!important } }
+</style>
+</head>
+<body>
+<header>
+  <svg width="29" height="29" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 9 17 3 27 10 25 23 12 28 4 20ZM5 9l7 19 5-25 8 20L5 9Zm22 1L4 20"/></svg>
+  <h1 id="name">角色預覽</h1><strong>／ 綁定預覽</strong>
+  <button class="primary" id="save" disabled><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 6 3 4h2l1-2h4l1 2h2l1 2v7H2Z"/><circle cx="8" cy="8.5" r="2.6"/></svg>儲存透明 PNG</button>
+</header>
+<main>
+<div class="stage">
+  <div id="board">
+    <canvas aria-label="角色預覽，移動游標控制視線，拖曳平移畫面"></canvas>
+    <div id="notice" role="status">正在讀取模型圖集…</div>
+  </div>
+  <footer>
+    <button id="pause" disabled>暫停</button>
+    <div class="tools">
+      <button id="smaller" aria-label="縮小">−</button>
+      <button id="scale" title="還原視角" aria-label="還原視角">100%</button>
+      <button id="larger" aria-label="放大">＋</button>
+    </div>
+    <div class="tools"><select id="background" aria-label="舞台背景">
+      <option value="grid">格點底</option><option value="light">白底</option>
+      <option value="dark">深色底</option><option value="alpha">透明格</option>
+    </select></div>
+  </footer>
+</div>
+<aside>
+  <section>
+    <div class="line"><h2>表情</h2><small id="count"></small></div>
+    <div class="choices" id="expressions"></div>
+  </section>
+  <section>
+    <div id="clips">
+      <div class="line"><h2>動作檔</h2><output id="clock"></output></div>
+      <div class="choices" id="motions"></div>
+      <input type="range" id="seek" aria-label="動作時間" min="0" step=".001" value="0" hidden>
+      <p id="motionNote" hidden>動作檔控制對應參數。再按一次片段，回到即時示範。</p>
+    </div>
+  </section>
+  <section>
+    <div class="line"><h2>即時示範</h2></div>
+    <div class="options">
+      <label><input type="checkbox" id="idle" checked>待機呼吸</label>
+      <label><input type="checkbox" id="blink" checked>自動眨眼</label>
+      <label><input type="checkbox" id="follow" checked>跟隨游標</label>
+      <label><input type="checkbox" id="talk">模擬說話</label>
+    </div>
+    <p>拖曳平移畫面，點縮放百分比回到原位。</p>
+  </section>
+  <section>
+    <div class="line"><h2>參數微調</h2><button id="reset">重設姿勢</button></div>
+    <div id="controls"></div>
+    <p>調整參數時會暫停動作。按播放繼續。</p>
+    <p>本頁使用製作時的網格與關鍵形狀。請在目標播放器載入 MOC3，確認最終變形、物理與對嘴效果。</p>
+  </section>
+</aside>
+</main>
+<script id="rig" type="application/json">__RIG_DATA__</script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const rig = JSON.parse($("rig").textContent);
+$("rig").remove();
+const canvas = document.querySelector("canvas");
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const mix = (a,b,t) => a + (b-a)*t;
+const el = name => document.createElement(name);
+const params = new Map(rig.params.map(p=>[p.id,p]));
+
+// Compile a dense grid into strides. Each pose visits only the two adjacent keys per axis.
+function grid(node, base) {
+  const form = !base ? "p" : "d";
+  const result = new Float32Array(base || node.cells[0].p.length);
+  let stride = 1;
+  const axes = node.axes.map(a => {
+    const dim = {id:a.id, keys:a.keys, stride};
+    stride *= a.keys.length;
+    return dim;
+  });
+  const cells = [];
+  for (const cell of node.cells) {
+    const index = cell.at.reduce((n,k,i) => n+k*axes[i].stride, 0);
+    cells[index] = {values:new Float32Array(cell[form]), alpha:node.fade ? cell.opacity : node.alpha};
+  }
+  let alpha;
+  function sum(values, axis, index, weight) {
+    if (axis === axes.length) {
+      const cell = cells[index];
+      for (let i=0; i<result.length; ++i) result[i] += weight*cell.values[i];
+      alpha += weight*(cell.alpha ?? 1);
+      return;
+    }
+    const a = axes[axis], k = a.keys, v = values[a.id];
+    let hi = 0;
+    while (hi < k.length && k[hi] < v) hi++;
+    if (hi === 0 || hi === k.length || v === k[hi]) {
+      sum(values,axis+1,index+Math.min(hi,k.length-1)*a.stride,weight);
+    } else {
+      const t = (v-k[hi-1]) / (k[hi]-k[hi-1]);
+      sum(values,axis+1,index+(hi-1)*a.stride,weight*(1-t));
+      sum(values,axis+1,index+hi*a.stride,weight*t);
+    }
+  }
+  return {
+    positions: result,
+    evaluate(values) {
+      if (base) result.set(base); else result.fill(0);
+      alpha = 0;
+      sum(values,0,0,1);
+      return alpha;
+    }
+  };
+}
+
+// Apply the local warp first. Each lattice produces coordinates for its parent.
+function warp(points, lattice) {
+  const {cols, rows, positions:q} = lattice;
+  const row = 2*(cols+1);
+  for (let i=0; i<points.length; i+=2) {
+    const x = points[i]*cols, y = points[i+1]*rows;
+    const u = clamp(Math.floor(x),0,cols-1), v = clamp(Math.floor(y),0,rows-1);
+    // Extrapolate from the outer cell for vertices beyond the rest box.
+    const left = row*v + 2*u;
+    for (let a=0; a<2; ++a) {
+      const j = left+a;
+      points[i+a] = mix(mix(q[j],q[j+2],x-u), mix(q[j+row],q[j+row+2],x-u), y-v);
+    }
+  }
+}
+
+async function renderer() {
+  const gl = canvas.getContext("webgl2", {alpha:true, premultipliedAlpha:true, antialias:true});
+  if (!gl) throw Error("請使用支援 WebGL 2 的瀏覽器，開啟硬體加速後重新載入。");
+  const program = gl.createProgram();
+  function shader(type, source) {
+    const stage = gl.createShader(type);
+    gl.shaderSource(stage,source);
+    gl.compileShader(stage);
+    if (!gl.getShaderParameter(stage, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(stage));
+    gl.attachShader(program,stage);
+  }
+  shader(gl.VERTEX_SHADER, `#version 300 es
+    layout(location=0) in vec2 xy;
+    layout(location=1) in vec2 uv;
+    uniform vec2 center, scale, shift;
+    out vec2 st;
+    void main(){
+      st=uv;
+      gl_Position=vec4((xy-center)*scale+shift,0.,1.);
+    }`);
+  shader(gl.FRAGMENT_SHADER, `#version 300 es
+    precision highp float;
+    uniform sampler2D atlas, mask;
+    uniform vec2 viewport;
+    uniform float opacity;
+    uniform int clipMode;
+    in vec2 st;
+    out vec4 color;
+    void main(){
+      float factor=opacity;
+      if(clipMode!=0){
+        float alpha=texture(mask,gl_FragCoord.xy/viewport).a;
+        factor*=clipMode==1?alpha:1.-alpha;
+      }
+      color=texture(atlas,st)*factor;
+    }`);
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
+  gl.useProgram(program);
+  const uniform = name => gl.getUniformLocation(program,name);
+  const scale = uniform("scale"), shift = uniform("shift"), viewport = uniform("viewport");
+  const clip = uniform("clipMode"), opacity = uniform("opacity"), mask = uniform("mask");
+  gl.uniform1i(uniform("atlas"),0);
+  gl.uniform2f(uniform("center"),rig.width/2,rig.height/2);
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
+  function texture() {
+    const t = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D,t);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    return t;
+  }
+  const atlases = await Promise.all(rig.art.map(async src=>{
+    const image = new Image();
+    image.src=src;
+    await image.decode();
+    const max = gl.getParameter(gl.MAX_TEXTURE_SIZE);
+    if (image.width>max || image.height>max) throw Error("此裝置無法顯示這個尺寸的圖集。");
+    const t=texture();
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);
+    // Filter fine strokes at reduced scale while keeping the atlas gutter intact.
+    if (Math.min(image.width,image.height)>=64) {
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAX_LEVEL,2);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+      gl.generateMipmap(gl.TEXTURE_2D);
+    }
+    return t;
+  }));
+  delete rig.art;
+  const warps = new Map(rig.warps.map(w=>[w.id,{...grid(w),rows:w.rows,cols:w.cols,parent:w.parent}]));
+  const nodes = rig.nodes.sort((a,b)=>a.order-b.order).map(n=>{
+    const vao = gl.createVertexArray();
+    gl.bindVertexArray(vao);
+    function attribute(i, values, usage) {
+      const buffer = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+      gl.bufferData(gl.ARRAY_BUFFER,values,usage);
+      gl.vertexAttribPointer(i,2,gl.FLOAT,false,0,0);
+      gl.enableVertexAttribArray(i);
+      return buffer;
+    }
+    const base = new Float32Array(n.positions);
+    const vbo = attribute(0,base,gl.DYNAMIC_DRAW);
+    attribute(1,new Float32Array(n.uv),gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint32Array(n.triangles),gl.STATIC_DRAW);
+    const chain=[];
+    for (let p=n.parent; p; p=warps.get(p).parent) chain.push(warps.get(p));
+    return {...grid(n,base),id:n.id,vao,vbo,chain,page:n.page,indices:n.triangles.length,
+            masks:n.masks || [],invert:n.invert};
+  });
+  const byID = new Map(nodes.map(n=>[n.id,n]));
+  delete rig.nodes;
+  delete rig.warps;
+  const fb = gl.createFramebuffer();
+  const maskTexture = texture();
+  let lastWidth=0,lastHeight=0;
+  function draw(node, alpha, mode) {
+    gl.bindVertexArray(node.vao);
+    gl.bindTexture(gl.TEXTURE_2D,atlases[node.page]);
+    gl.uniform1f(opacity,alpha);
+    gl.uniform1i(clip,mode);
+    gl.drawElements(gl.TRIANGLES,node.indices,gl.UNSIGNED_INT,0);
+  }
+  let firstFrame = true;
+  return values => {
+    const width=canvas.width,height=canvas.height;
+    if (lastWidth!==width || lastHeight!==height) {
+      lastWidth=width; lastHeight=height;
+      gl.viewport(0,0,width,height);
+      gl.uniform2f(viewport,width,height);
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D,maskTexture);
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,width,height,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+      gl.bindFramebuffer(gl.FRAMEBUFFER,fb);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,maskTexture,0);
+      if (gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)
+        throw Error("圖形記憶體不足，請縮小視窗後重新載入。");
+      gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+      gl.activeTexture(gl.TEXTURE0);
+    }
+    const fit=1.92*zoom*Math.min(width/rig.width,height/rig.height);
+    gl.uniform2f(scale,fit/width,-fit/height);
+    gl.uniform2f(shift,2*panX,-2*panY);
+    for (const w of warps.values()) w.evaluate(values);
+    for (const n of nodes) {
+      n.opacity=n.evaluate(values);
+      for (const w of n.chain) warp(n.positions,w);
+      gl.bindBuffer(gl.ARRAY_BUFFER,n.vbo);
+      gl.bufferSubData(gl.ARRAY_BUFFER,0,n.positions);
+    }
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    let active=null;
+    for (const n of nodes) {
+      if (n.opacity<=0) continue;
+      if (n.masks.length) {
+        const key=n.masks.join("\x00");
+        if (key!==active) {
+          active=key;
+          // While writing the mask, neither sampler may read from that target.
+          gl.uniform1i(mask,0);
+          gl.bindFramebuffer(gl.FRAMEBUFFER,fb);
+          gl.clear(gl.COLOR_BUFFER_BIT);
+          for (const id of n.masks) draw(byID.get(id),1,0);
+          gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+          gl.uniform1i(mask,1);
+        }
+      }
+      draw(n,n.opacity,n.masks.length ? (n.invert ? 2 : 1) : 0);
+    }
+    if (firstFrame && gl.getError()!==gl.NO_ERROR)
+      throw Error("無法繪製此模型，請檢查裝置的 WebGL 2 支援與圖集大小。");
+    firstFrame = false;
+  };
+}
+
+const defaults = Object.fromEntries(rig.params.map(p=>[p.id,p.def]));
+const player = {playing:!matchMedia("(prefers-reduced-motion: reduce)").matches};
+const sliders = new Map();
+let zoom=1, panX=0, panY=0, drag=null, cursorX=0, cursorY=0;
+let target={...defaults}, pose={...defaults}, paint=null, dirty=true;
+let elapsed=0, nextBlink=2.5;
+let clip=null, at=0;
+
+function cubic(a,b,c,d,u) {
+  return (1-u)**3*a + 3*(1-u)**2*u*b + 3*(1-u)*u*u*c + u**3*d;
+}
+
+function sample(data,t) {
+  let a=data[0], b=data[1];
+  if (t<a) return b;
+  for (let j=2; j<data.length;) {
+    const kind=data[j++], start=j;
+    if (kind===1) j+=4;
+    const x=data[j++], y=data[j++];
+    if (t>=x) {a=x; b=y; continue}
+    if (kind===2) return b;
+    if (kind===3) return y;
+    if (kind===0) return mix(b,y,(t-a)/(x-a));
+    let lo=0, hi=1;
+    for (let k=0;k<16;k++) {
+      const mid=(lo+hi)*.5;
+      if (cubic(a,data[start],data[start+2],x,mid)<t) lo=mid; else hi=mid;
+    }
+    return cubic(b,data[start+1],data[start+3],y,(lo+hi)*.5);
+  }
+  return b;
+}
+
+function seek(time) {
+  at=time;
+  pose={...target};
+  // The exported clip owns its channels, including mouth opening during speech.
+  for (const [id,segments] of clip.curves) {
+    const p=params.get(id);
+    pose[id]=clamp(sample(segments,at),p.min,p.max);
+  }
+  $("seek").value=at;
+  $("clock").textContent=at.toFixed(2)+" / "+clip.duration.toFixed(2)+" s";
+  dirty=true;
+}
+
+function chooseMotion(next) {
+  clip=next;
+  $("seek").hidden=$("motionNote").hidden=!clip;
+  Array.from($("motions").children).forEach((b,i)=>b.setAttribute("aria-pressed",rig.motions[i]===clip));
+  if (clip) {
+    $("seek").max=clip.duration;
+    seek(0);
+    play(true);
+  } else {
+    $("clock").textContent="";
+  }
+}
+
+function select(index) {
+  target={...defaults};
+  const preset=rig.expressions[index-1];
+  if (preset) for (const item of preset.values) {
+    const id=item.Id;
+    if (!params.has(id)) continue;
+    const blend=item.Blend || "Add", value=item.Value;
+    target[id]=blend==="Multiply"?target[id]*value:blend==="Overwrite"?value:target[id]+value;
+  }
+  for (const p of params.values()) target[p.id]=clamp(target[p.id],p.min,p.max);
+  if (clip) seek(at); else if (!player.playing) pose={...target};
+  Array.from($("expressions").children).forEach((button,i)=>button.setAttribute("aria-pressed",i===index));
+  dirty=true;
+}
+
+function play(value) {
+  if (clip && value && at>=clip.duration) seek(0);
+  player.playing=value;
+  $("pause").textContent=value?"暫停":"播放";
+}
+
+function setUp() {
+  document.title=rig.name+" · 綁定預覽";
+  $("name").textContent=rig.name;
+  $("count").textContent=rig.expressions.length+" 個預設";
+  ["原始",...rig.expressions.map(e=>e.name)].forEach((name,i)=>{
+    const b=el("button");
+    b.textContent=name;
+    b.onclick=()=>select(i);
+    $("expressions").append(b);
+  });
+  $("clips").parentElement.hidden=!rig.motions.length;
+  const clipNames=new Map([["Idle","待機"],["Nod","點頭"],["Talk","說話"]]);
+  for (const item of rig.motions) {
+    const b=el("button");
+    b.textContent=clipNames.get(item.name) || item.name;
+    b.setAttribute("aria-pressed","false");
+    b.onclick=()=>{
+      if (clip!==item) chooseMotion(item);
+      else { chooseMotion(null); play(true); }
+    };
+    $("motions").append(b);
+  }
+  $("seek").oninput=e=>{play(false);seek(e.target.valueAsNumber)};
+  for (const [key,pattern] of Object.entries({
+    idle:/^Param(Breath|Angle|BodyAngle|Hair)/, blink:/^ParamEye[LR]Open$/,
+    follow:/^Param(EyeBall[XY]|Angle[XY])$/, talk:/^ParamMouthOpenY$/
+  })) {
+    const control=$(key);
+    if (!rig.params.some(p=>pattern.test(p.id))) control.parentElement.hidden=true;
+    control.onchange=()=>{chooseMotion(null);play(true)};
+  }
+  const groups=new Map();
+  for (const p of params.values()) {
+    const group=p.group || "模型參數";
+    if (!groups.has(group)) {
+      const panel=el("details"), title=el("summary");
+      title.textContent=group;
+      panel.open=groups.size===0;
+      panel.append(title);
+      groups.set(group,panel);
+      $("controls").append(panel);
+    }
+    const label=el("label"), name=el("span"), range=el("input"), number=el("output");
+    label.className="control";
+    label.title=p.id;
+    name.textContent=p.name || p.id;
+    range.type="range";
+    range.setAttribute("aria-label",name.textContent);
+    range.min=p.min;
+    range.max=p.max;
+    range.step="any";
+    range.value=p.def;
+    range.oninput=()=>{
+      chooseMotion(null);
+      play(false);
+      target[p.id]=pose[p.id]=range.valueAsNumber;
+      dirty=true;
+    };
+    label.append(name,number,range);
+    sliders.set(p.id,{range,number});
+    groups.get(group).append(label);
+  }
+  $("pause").onclick=()=>play(!player.playing);
+  $("reset").onclick=()=>{ chooseMotion(null); play(false); select(0); };
+  $("background").onchange=e=>$("board").dataset.bg=e.target.value;
+  function setZoom(value) {
+    zoom=clamp(value,.5,6);
+    $("scale").textContent=Math.round(zoom*100)+"%";
+    $("smaller").disabled=zoom<=.5;
+    $("larger").disabled=zoom>=6;
+    dirty=true;
+  }
+  $("smaller").onclick=()=>setZoom(zoom/1.25);
+  $("larger").onclick=()=>setZoom(zoom*1.25);
+  $("scale").onclick=()=>{panX=panY=0;setZoom(1)};
+  $("save").onclick=()=>{
+    paint(pose);
+    canvas.toBlob(blob=>{
+      if (!blob) return;
+      const link=el("a");
+      link.href=URL.createObjectURL(blob);
+      link.download=rig.name+".png";
+      link.click();
+      setTimeout(()=>URL.revokeObjectURL(link.href),5000);
+    });
+  };
+  canvas.onpointerdown=e=>{
+    canvas.setPointerCapture(e.pointerId);
+    drag={x:e.clientX,y:e.clientY,panX,panY,id:e.pointerId};
+  };
+  canvas.onpointermove=e=>{
+    const box=canvas.getBoundingClientRect();
+    if (drag) {
+      if (drag.id!==e.pointerId) return;
+      panX=drag.panX+(e.clientX-drag.x)/box.width;
+      panY=drag.panY+(e.clientY-drag.y)/box.height;
+      dirty=true;
+    } else {
+      cursorX=clamp(2*((e.clientX-box.left)/box.width-panX)-1,-1,1);
+      cursorY=clamp(1-2*((e.clientY-box.top)/box.height-panY),-1,1);
+    }
+  };
+  canvas.onlostpointercapture=e=>{if(drag?.id===e.pointerId) drag=null};
+  canvas.onpointerleave=()=>{cursorX=cursorY=0};
+  canvas.addEventListener("webglcontextlost",()=>displayError(Error("繪圖資源已釋放。請重新載入預覽。")));
+  new ResizeObserver(()=>{
+    const w=canvas.clientWidth, h=canvas.clientHeight;
+    const scale=Math.min(Math.max(devicePixelRatio || 1, 1.5), 2, 3000/Math.max(1,w,h));
+    canvas.width=Math.max(1, Math.round(w*scale));
+    canvas.height=Math.max(1, Math.round(h*scale));
+    dirty=true;
+  }).observe(canvas);
+  play(player.playing);
+  select(0);
+}
+
+function advance(dt) {
+  if (clip) {
+    if (at+dt>=clip.duration && !clip.loop) {
+      seek(clip.duration);
+      play(false);
+    } else seek((at+dt)%clip.duration);
+    return;
+  }
+  const t=elapsed+=dt, v={...target};
+  function add(id, amount) {
+    const p=params.get(id);
+    if (p) v[id]+=amount*(amount<0?p.def-p.min:p.max-p.def);
+  }
+  const x=$("follow").checked?cursorX:0, y=$("follow").checked?cursorY:0;
+  add("ParamEyeBallX",x*.95); add("ParamEyeBallY",y*.95);
+  add("ParamAngleX",x*.72); add("ParamAngleY",y*.55);
+  if ($("idle").checked) {
+    add("ParamBreath",.5-.43*Math.cos(t*1.75));
+    add("ParamBodyAngleX",Math.sin(t*.95)*.12+x*.25);
+    add("ParamAngleX",Math.sin(t*.95-.2)*.09);
+    add("ParamAngleY",Math.cos(t*1.75)*.06);
+    add("ParamAngleZ",Math.sin(t*1.2)*.09);
+    for (const id of params.keys()) if (/^ParamHair/.test(id)) add(id,.13*Math.sin(1.2*t-.6));
+  }
+  if ($("talk").checked && params.has("ParamMouthOpenY")) {
+    const p=params.get("ParamMouthOpenY");
+    const pulse=Math.pow(Math.abs(Math.sin(9*t)),2);
+    const stress=.78+.18*Math.sin(5*t);
+    v[p.id]=mix(p.min,p.max,t%3.8<3.1?pulse*stress:0);
+  }
+  if (t-nextBlink>.3) nextBlink=t+2.1+Math.random()*2;
+  if ($("blink").checked && t>=nextBlink) {
+    const open=clamp(Math.max(1-(t-nextBlink)/.07,(t-nextBlink-.14)/.16),0,1);
+    for (const id of ["ParamEyeLOpen","ParamEyeROpen"]) {
+      const p=params.get(id);
+      if (p) v[id]=mix(p.min,v[id],open);
+    }
+  }
+  for (const p of params.values()) {
+    const speed=/^ParamEye[LR]Open$/.test(p.id)?60:p.id==="ParamMouthOpenY"?30:12;
+    pose[p.id]=mix(pose[p.id],clamp(v[p.id],p.min,p.max),1-Math.exp(-dt*speed));
+  }
+}
+function displayError(err) {
+  player.failed=true;
+  $("notice").textContent=err.message || String(err);
+  $("notice").hidden=false;
+  $("save").disabled=$("pause").disabled=true;
+}
+async function start() {
+  setUp();
+  paint=await renderer();
+  $("save").disabled=$("pause").disabled=false;
+  let last=performance.now(), showValues=0;
+  function frame(now) {
+    if (player.failed) return;
+    const dt=Math.min(.08,Math.max(0,(now-last)/1000));
+    last=now;
+    try {
+      if (player.playing) advance(dt);
+      if (dirty || player.playing) {
+        paint(pose);
+        if (!player.playing || now-showValues>80) {
+          for (const [id,{range,number}] of sliders) {
+            range.value=pose[id];
+            number.textContent=pose[id].toFixed(2);
+          }
+          showValues=now;
+        }
+        dirty=false;
+      }
+      $("notice").hidden=true;
+      requestAnimationFrame(frame);
+    } catch (err) { displayError(err); }
+  }
+  requestAnimationFrame(frame);
+}
+start().catch(displayError);
+</script>
+</body>
+</html>

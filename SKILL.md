@@ -1,9 +1,11 @@
 ---
 name: live2d-rigging
-description: "製作、修改或驗收 Live2D Cubism 角色模型。適用於立繪拆件、分層 PSD、網格與變形器、眨眼、表情與對嘴、物理、貼圖修復、CMO3 編輯及 MOC3 播放包檢查。Use for Live2D rigging, layered artwork, Cubism export and model QA."
+description: "從一張立繪建立可編輯的 Live2D Cubism 模型與播放包，自動準備工具、拆件、綁定和驗收。也適用於修改 PSD、CMO3、MOC3、表情與對嘴。Use to turn a single illustration into an editable Live2D model, rig or review a Cubism character."
 ---
 
 # Live2D 角色製作與綁定
+
+**使用者只給一張立繪，想要可編輯或可播放的模型時，直接走 [單圖建模](references/single-image.md)。** 自己看圖、定位五官、寫 JSON、呼叫 `scripts/bootstrap.ps1`、檢查成品與修正。勿要求使用者整理圖層、填座標、安裝 Python 或手動逐項下載依賴。若只問可行性或要求診斷，依實際指令回答，不啟動建模。
 
 從使用者提供的角色資料和目標播放器出發。新角色各自建立工程，只沿用製作方法。若使用者要「做成上一隻那樣」，先分辨要沿用的是動作、細緻度、風格或播放方式。以新角色的參考圖為外貌依據，不從範例搬入五官、配件、圖層 ID、網格、座標或特殊表情。
 
@@ -13,7 +15,7 @@ description: "製作、修改或驗收 Live2D Cubism 角色模型。適用於立
 
 | 已有材料或問題 | 從這裡開始 |
 | --- | --- |
-| 單張立繪或合併圖 | 先按 [拆件與製作 PSD](references/artwork.md) 規劃可動部件。需要自動分層且環境相容時，參考 [See-through 粗拆與對位](references/see-through.md)。 |
+| 單張立繪或合併圖 | 預設 [單圖建模](references/single-image.md)。需要更精細的分層時看 [拆件與製作 PSD](references/artwork.md)，指定深度學習分層時看 [See-through 粗拆與對位](references/see-through.md)。 |
 | 已有分層 PSD | 按 [拆件與製作 PSD](references/artwork.md) 用 `scripts/layers.py` 盤點。保留經核對可用的圖層，按缺口補件。 |
 | 已有 `.cmo3`、綁定或模型修改 | [Cubism Editor 操作](references/cubism-editor.md)。核對現有參數與變形器樹，在新版本上修改。 |
 | 只有 `.model3.json`、`.moc3`、貼圖或交付包 | [工具與交付](references/tools.md)。先做可行的檢查、預覽與差異定位。要直接改原生綁定時需可編輯工程，或依可用原畫另建模型。 |
@@ -24,7 +26,7 @@ description: "製作、修改或驗收 Live2D Cubism 角色模型。適用於立
 
 ## 新角色的製作順序
 
-以核准的母圖為基準。若已有可用的分層原稿，先看原圖層與遮擋關係。只有合併圖時，依需求選擇手動拆件或本機 See-through 粗拆。使用者指定 See-through 時，實際執行並保留輸出、對位和採用記錄。若環境缺少必要工具或權重，說明缺口，先完成可獨立進行的分件規劃與素材檢查。只有原圖、描線或未驗證的 PSD 時，清楚標明進度。
+以核准的母圖為基準。單圖建模由 Codex 標記這張圖的部件，執行器在本機自動產生可編輯工程、播放包及驗收資料。若已有可用的分層原稿，先看原圖層與遮擋關係。使用者指定 See-through 時，實際執行並保留輸出、對位和採用記錄。若指定工具無法執行，說明缺口，先完成可獨立進行的工作。
 
 先對位母圖，分開驗收眼眉、嘴巴與髮束，再組回中立臉。批量做表情前，先依 [閉眼驗收](references/closed-eyes.md) 比對共用的睜眼、普通閉眼、閉眼笑和單眼姿勢。確認閉合位置、弧度及眼尾銜接，再按 [逐一審查表情](references/expression-review.md) 看完交付清單。共用部件修改後，重看所有受影響的表情。幾何測試通過只表示所測幾何沒有出錯。
 

@@ -1,0 +1,20 @@
+[
+  {
+    "name": "PSD2Live-4.1.3-headless.jar",
+    "size": 50692723,
+    "url": "https://github.com/tsunehimatoi/psd2live/releases/download/v4.1.3/PSD2Live-4.1.3-headless.jar",
+    "sha256": "3717990a84a503284279fa9c379994476a8dfae98e54c4549239fbc2f1e66159"
+  },
+  {
+    "name": "temurin25.zip",
+    "size": 141295462,
+    "url": "https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.5.1%2B2/OpenJDK25U-jdk_x64_windows_hotspot_25.0.5.1_2.zip",
+    "sha256": "849d380ab0a64d9098e7d3a2de28beb73841c3b255c8284f019ccd8748c5eb5b"
+  },
+  {
+    "name": "compiler.jar",
+    "size": 56907103,
+    "url": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-compiler-embeddable/2.2.20/kotlin-compiler-embeddable-2.2.20.jar",
+    "sha256": "1c6c3f810bfe6a41abcbc34b3a2ef639f1e3f4aeed3a953a4b0974eea4f41889"
+  }
+]
