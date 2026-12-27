@@ -73,7 +73,8 @@ def create(args):
             report["warnings"].append("Node.js not found. Only authoring poses were checked.")
         report.update(source_sha256=digest(image), rig=stats, model=name,
                       editor_open_verified=False, playback_verified=False,
-                      exporter="PSD2Live 4.1.3", review_required=["neutral", "blink", "mouth", "hair", "tilt", "physics"])
+                      exporter="PSD2Live 4.1.3", eye_closure="separate",
+                      review_required=["neutral", "gaze", "expressions", "mouth", "hair", "tilt", "physics"])
         generate(build, model, root/"Preview.html")
         bundle(Runtime(model), root/f"{name}-Runtime.zip")
         (qa/"report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2,allow_nan=False),encoding="utf-8")
@@ -81,6 +82,7 @@ def create(args):
         root.rename(out)
     print(f"Created {out}\nOpen Source/{name}.cmo3 in Cubism Editor. Inspect QA/poses.png and Preview.html.")
     print(f"Evidence: {report['evidence']}. Editor and live playback require separate review.")
+    print("Eyes stay open. Blinking and closed-eye expressions require separate rigging.")
     for warning in report["warnings"]:
         print("Review:",warning)
 

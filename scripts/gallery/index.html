@@ -73,6 +73,7 @@ output,#count { font-variant-numeric:tabular-nums }
   header button { font-size:13px }
   main { display:block }
   .stage { height:60svh; min-height:305px }
+  canvas { touch-action:pan-y }
   aside { border-left:0; border-top:1px solid var(--line); overflow:visible }
   footer { flex-wrap:wrap }
   .tools { gap:3px }
@@ -121,10 +122,9 @@ output,#count { font-variant-numeric:tabular-nums }
     </div>
   </section>
   <section>
-    <div class="line"><h2>即時示範</h2></div>
+    <div class="line"><h2>即時示範</h2><small>閉眼需另行製作</small></div>
     <div class="options">
       <label><input type="checkbox" id="idle" checked>待機呼吸</label>
-      <label><input type="checkbox" id="blink" checked>自動眨眼</label>
       <label><input type="checkbox" id="follow" checked>跟隨游標</label>
       <label><input type="checkbox" id="talk">模擬說話</label>
     </div>
@@ -149,6 +149,8 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const mix = (a,b,t) => a + (b-a)*t;
 const el = name => document.createElement(name);
 const params = new Map(rig.params.map(p=>[p.id,p]));
+const presets = rig.expressions[0]?.id === "neutral"
+  ? rig.expressions : [{name:"原始",values:[]},...rig.expressions];
 
 // Compile a dense grid into strides. Each pose visits only the two adjacent keys per axis.
 function grid(node, base) {
@@ -376,7 +378,7 @@ const player = {playing:!matchMedia("(prefers-reduced-motion: reduce)").matches}
 const sliders = new Map();
 let zoom=1, panX=0, panY=0, drag=null, cursorX=0, cursorY=0;
 let target={...defaults}, pose={...defaults}, paint=null, dirty=true;
-let elapsed=0, nextBlink=2.5;
+let elapsed=0;
 let clip=null, at=0;
 
 function cubic(a,b,c,d,u) {
@@ -432,7 +434,7 @@ function chooseMotion(next) {
 
 function select(index) {
   target={...defaults};
-  const preset=rig.expressions[index-1];
+  const preset=presets[index];
   if (preset) for (const item of preset.values) {
     const id=item.Id;
     if (!params.has(id)) continue;
@@ -455,7 +457,7 @@ function setUp() {
   document.title=rig.name+" · 綁定預覽";
   $("name").textContent=rig.name;
   $("count").textContent=rig.expressions.length+" 個預設";
-  ["原始",...rig.expressions.map(e=>e.name)].forEach((name,i)=>{
+  presets.forEach(({name},i)=>{
     const b=el("button");
     b.textContent=name;
     b.onclick=()=>select(i);
@@ -475,7 +477,7 @@ function setUp() {
   }
   $("seek").oninput=e=>{play(false);seek(e.target.valueAsNumber)};
   for (const [key,pattern] of Object.entries({
-    idle:/^Param(Breath|Angle|BodyAngle|Hair)/, blink:/^ParamEye[LR]Open$/,
+    idle:/^Param(Breath|Angle|BodyAngle|Hair)/,
     follow:/^Param(EyeBall[XY]|Angle[XY])$/, talk:/^ParamMouthOpenY$/
   })) {
     const control=$(key);
@@ -518,6 +520,7 @@ function setUp() {
   $("background").onchange=e=>$("board").dataset.bg=e.target.value;
   function setZoom(value) {
     zoom=clamp(value,.5,6);
+    canvas.style.touchAction=zoom>1?"none":"";
     $("scale").textContent=Math.round(zoom*100)+"%";
     $("smaller").disabled=zoom<=.5;
     $("larger").disabled=zoom>=6;
@@ -597,16 +600,8 @@ function advance(dt) {
     const stress=.78+.18*Math.sin(5*t);
     v[p.id]=mix(p.min,p.max,t%3.8<3.1?pulse*stress:0);
   }
-  if (t-nextBlink>.3) nextBlink=t+2.1+Math.random()*2;
-  if ($("blink").checked && t>=nextBlink) {
-    const open=clamp(Math.max(1-(t-nextBlink)/.07,(t-nextBlink-.14)/.16),0,1);
-    for (const id of ["ParamEyeLOpen","ParamEyeROpen"]) {
-      const p=params.get(id);
-      if (p) v[id]=mix(p.min,v[id],open);
-    }
-  }
   for (const p of params.values()) {
-    const speed=/^ParamEye[LR]Open$/.test(p.id)?60:p.id==="ParamMouthOpenY"?30:12;
+    const speed=p.id==="ParamMouthOpenY"?30:12;
     pose[p.id]=mix(pose[p.id],clamp(v[p.id],p.min,p.max),1-Math.exp(-dt*speed));
   }
 }

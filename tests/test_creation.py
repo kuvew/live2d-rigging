@@ -16,6 +16,13 @@ from gallery import check_rig
 from puppet import build_scene
 
 
+EXPRESSIONS = (
+    "neutral", "smile", "gleeful", "smug", "tsundere", "angry", "sulk", "surprised",
+    "deadpan", "shy", "thinking", "curious", "excited", "sad", "awkward", "nervous",
+)
+EYELID_PARAMS = {"ParamEyeLOpen", "ParamEyeROpen", "ParamEyeLSmile", "ParamEyeRSmile"}
+
+
 def write_fixture(folder):
     """Generate a tiny, synthetic RGBA test pattern with known facial landmarks."""
     folder.mkdir(parents=True, exist_ok=False)
@@ -72,11 +79,10 @@ class CreationTests(unittest.TestCase):
         psd = PSDImage.open(self.root / "source" / "Demo.psd")
         layers = [layer for layer in psd.descendants() if not layer.is_group()]
         expected = {"Body", "Head", "Lips", "Cavity", "Lock1"}
-        expected.update(part + side for side in "RL" for part in ("Rim", "Open", "Iris", "Brow", "Blink", "Smile"))
+        expected.update(part + side for side in "RL" for part in ("Rim", "Open", "Iris", "Brow"))
         self.assertCountEqual([layer.name for layer in layers], expected)
         self.assertEqual(self.nodes.keys(), expected)
-        self.assertEqual({layer.name for layer in layers if not layer.visible},
-                         {"BlinkL", "BlinkR", "SmileL", "SmileR", "Cavity"})
+        self.assertEqual({layer.name for layer in layers if not layer.visible}, {"Cavity"})
 
     def test_atlas_matches_source_tiles(self):
         page, = self.rig["pages"]
@@ -104,8 +110,11 @@ class CreationTests(unittest.TestCase):
     def test_parameters_affect_mesh_or_warp(self):
         # Compare forms with all but one axis held fixed. A named axis can still be inert.
         active = set()
+        params = {p["id"]: p for p in self.rig["params"]}
         for item in self.rig["warps"] + self.rig["nodes"]:
             for i, axis in enumerate(item["axes"]):
+                p = params[axis["id"]]
+                self.assertTrue(all(p["min"] <= v <= p["max"] for v in axis["keys"]), p["id"])
                 states = {}
                 for cell in item["cells"]:
                     addr = cell["at"]
@@ -119,29 +128,50 @@ class CreationTests(unittest.TestCase):
                          "ParamBreath", "ParamEyeBallX", "ParamEyeBallY", "ParamHairFront",
                          "ParamMouthOpenY", "ParamMouthForm"} <= active)
 
-    def opacity(self, name, **pose):
+    def keyform(self, name, **pose):
         node = self.nodes[name]
         values = self.defaults | {"Param" + k: v for k, v in pose.items()}
         address = [a["keys"].index(values[a["id"]]) for a in node["axes"]]
-        return next(c["opacity"] for c in node["cells"] if c["at"] == address)
+        return next(c for c in node["cells"] if c["at"] == address)
 
-    def test_blink_smile_and_lipsync(self):
+    def test_open_eyes_gaze_and_lipsync(self):
+        self.assertFalse(EYELID_PARAMS.intersection(self.defaults))
         for side in "RL":
             self.assertEqual(self.nodes["Iris" + side]["masks"], ["ArtMeshOpen" + side])
-            closed = {"Eye" + side + "Open": 0}
-            smile = closed | {"Eye" + side + "Smile": 1}
-            for part in ("Open", "Iris"):
-                self.assertEqual(self.opacity(part + side), 1)
-                self.assertEqual(self.opacity(part + side, **closed), 0)
-            self.assertEqual(self.opacity("Blink" + side, **closed), 1)
-            self.assertEqual(self.opacity("Smile" + side, **closed), 0)
-            self.assertEqual(self.opacity("Blink" + side, **smile), 0)
-            self.assertEqual(self.opacity("Smile" + side, **smile), 1)
-        self.assertEqual(self.opacity("Lips", MouthOpenY=1), 0)
-        self.assertEqual(self.opacity("Cavity", MouthOpenY=1), 1)
+            for part in ("Rim", "Open", "Iris"):
+                node = self.nodes[part + side]
+                self.assertEqual(node["alpha"], 1)
+                self.assertTrue(all(c.get("opacity", 1) == 1 for c in node["cells"]), node["id"])
+            for axis in ("EyeBallX", "EyeBallY"):
+                left = self.keyform("Iris" + side, **{axis: -1})
+                right = self.keyform("Iris" + side, **{axis: 1})
+                self.assertNotEqual(left["d"], right["d"], (side, axis))
+        self.assertEqual(self.keyform("Lips", MouthOpenY=1)["opacity"], 0)
+        self.assertEqual(self.keyform("Cavity", MouthOpenY=1)["opacity"], 1)
         roles = {r["id"]: set(r["ids"]) for r in self.rig["roles"]}
-        self.assertEqual(roles["EyeBlink"], {"ParamEyeLOpen", "ParamEyeROpen"})
+        self.assertNotIn("EyeBlink", roles)
         self.assertEqual(roles["LipSync"], {"ParamMouthOpenY"})
+
+    def test_expression_order_ranges_and_distinct_poses(self):
+        expressions = self.rig["expressions"]
+        self.assertEqual(tuple(e["id"] for e in expressions), EXPRESSIONS)
+        params = {p["id"]: p for p in self.rig["params"]}
+        seen = {}
+        for expression in expressions:
+            name = expression["id"]
+            pose = self.defaults.copy()
+            for entry in expression["values"]:
+                key, value = entry["id"], entry["v"]
+                self.assertIn(key, params, name)
+                old = pose[key]
+                pose[key] = {"ADD": old + value, "MULTIPLY": old * value, "OVERWRITE": value}[entry["mode"]]
+                self.assertTrue(params[key]["min"] <= pose[key] <= params[key]["max"], (name, key, pose[key]))
+            if name == "neutral":
+                self.assertEqual(pose, self.defaults)
+            # Explicit zeroes and omitted defaults must produce the same signature.
+            signature = tuple(round(pose[key], 6) for key in sorted(params))
+            self.assertNotIn(signature, seen, f"{name} duplicates {seen.get(signature)}")
+            seen[signature] = name
 
     def test_physics_and_performance(self):
         physics = self.rig["physics"]
@@ -154,12 +184,17 @@ class CreationTests(unittest.TestCase):
                 self.assertIn(channel["vertex"], range(1, len(group["segments"]) + 1))
         self.assertIn("ParamHairFront", {o["id"] for g in physics for o in g["outputs"]})
         self.assertIn("ParamHairFront", {axis["id"] for axis in self.nodes["Lock1"]["axes"]})
-        for sections, field in (("motions", "curves"), ("expressions", "values")):
-            self.assertTrue(self.rig[sections])
-            for section in self.rig[sections]:
-                self.assertTrue(section[field])
-                for item in section[field]:
-                    self.assertIn(item["id"], self.defaults)
+        params = {p["id"]: p for p in self.rig["params"]}
+        self.assertCountEqual([clip["id"] for clip in self.rig["motions"]], ["Idle", "Nod", "Talk"])
+        for clip in self.rig["motions"]:
+            self.assertTrue(clip["curves"])
+            for curve in clip["curves"]:
+                key = curve["id"]
+                self.assertNotIn(key, EYELID_PARAMS)
+                self.assertIn(key, params)
+                for frame in curve["frames"]:
+                    value = frame[1]
+                    self.assertTrue(params[key]["min"] <= value <= params[key]["max"], (clip["id"], key, value))
 
     def test_opaque_input_with_solid_background(self):
         with Image.open(self.image) as src:

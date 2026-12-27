@@ -78,27 +78,48 @@ def layout(pieces, size):
 def performance(ir):
     ids = {p["id"] for p in ir["params"]}
     def expression(name, label, **params):
-        values = [{"id": "Param"+key, "mode": "MULTIPLY" if key.endswith("Open") else "ADD", "v": v}
+        values = [{"id": "Param"+key, "mode": "ADD", "v": v}
                   for key, v in params.items() if "Param"+key in ids]
         return dict(id=name, label=label, fadeIn=.24, fadeOut=.32, values=values)
 
     ir["expressions"] = [
-        expression("Smile", "微笑", MouthForm=1, EyeLOpen=.92, EyeROpen=.92,
-                   EyeLSmile=.45, EyeRSmile=.45, BrowLY=.18, BrowRY=.18),
-        expression("Joy", "開懷", EyeLOpen=0, EyeROpen=0, MouthForm=1, MouthOpenY=.57, EyeLSmile=1, EyeRSmile=1),
-        expression("Wink", "眨左眼", EyeLOpen=0, EyeLSmile=1, MouthForm=.88, AngleZ=6),
-        expression("Worried", "擔心", EyeLOpen=.76, EyeROpen=.76, BrowLY=.65, BrowRY=.65, MouthForm=-.86, AngleY=-6),
-        expression("Sleepy", "睏倦", EyeLOpen=.35, EyeROpen=.35, EyeBallY=-.42, AngleY=-10, MouthForm=-.10),
-        expression("Curious", "好奇", BrowLY=.85, BrowRY=-.35, AngleZ=-12, EyeBallX=.32, MouthForm=.27),
+        expression("neutral", "平靜", MouthForm=0, EyeBallForm=0),
+        expression("smile", "微笑", MouthForm=.92, BrowLY=.20, BrowRY=.20, AngleZ=2),
+        expression("gleeful", "欣喜", MouthForm=.62, MouthOpenY=.76, BrowLY=.48, BrowRY=.48,
+                   EyeBallForm=.16, AngleZ=-5, AngleY=3),
+        expression("smug", "得意", MouthForm=.84, MouthX=.92, BrowLY=.85, BrowRY=-.3,
+                   EyeBallX=-.36, EyeBallY=-.2, AngleY=8, AngleZ=7),
+        expression("tsundere", "別過視線", EyeBallX=-1, EyeBallY=.4, BrowAngle=.55, MouthForm=-.56,
+                   MouthX=.58, MouthPucker=.36, AngleX=-17, AngleY=6, AngleZ=-5),
+        expression("angry", "警戒", BrowLY=-.6, BrowRY=-.6, BrowAngle=1, MouthForm=-1,
+                   EyeBallForm=-.44, AngleY=-5),
+        expression("sulk", "不滿", MouthPucker=1, MouthForm=-.86, BrowAngle=.42, EyeBallY=.38,
+                   AngleY=-6, AngleZ=6),
+        expression("surprised", "訝異", MouthOpenY=.81, MouthPucker=.95, EyeBallForm=-1,
+                   BrowLY=.88, BrowRY=.88, AngleY=4),
+        expression("deadpan", "淡漠", BrowLY=-.42, BrowRY=-.42, MouthForm=.1, MouthPucker=.54,
+                   EyeBallY=-.22, EyeBallForm=-.32),
+        expression("shy", "害羞", EyeBallX=.68, EyeBallY=-.75, BrowAngle=-.56, MouthForm=.48,
+                   AngleX=6, AngleY=-12, AngleZ=-8),
+        expression("thinking", "思索", EyeBallX=-.54, EyeBallY=1, MouthPucker=.68, MouthX=.85,
+                   BrowLY=.65, BrowRY=.28, AngleZ=10, AngleY=10),
+        expression("curious", "好奇", BrowLY=.86, BrowRY=.16, EyeBallForm=.5, MouthForm=.42,
+                   AngleZ=-16, AngleX=7),
+        expression("excited", "雀躍", BrowLY=.76, BrowRY=.76, EyeBallForm=.85, MouthForm=1,
+                   MouthOpenY=1, AngleZ=10, AngleY=5),
+        expression("sad", "低落", BrowAngle=-1, MouthForm=-.88, EyeBallY=-.82,
+                   AngleY=-13, AngleZ=-5),
+        expression("awkward", "乾笑", MouthForm=.56, MouthX=-1, EyeBallX=.65,
+                   BrowLY=.14, BrowRY=.72, BrowAngle=-.66, AngleX=-6, AngleZ=7),
+        expression("nervous", "緊張", MouthForm=-.68, MouthOpenY=.36, EyeBallX=-.5,
+                   EyeBallForm=-.82, BrowAngle=-.85, AngleY=-3),
     ]
     def clip(name, duration, **curves):
         return dict(id=name, group=name, duration=duration, loop=name=="Idle", fadeIn=.3, fadeOut=.35,
                     curves=[dict(id="Param"+k, frames=v) for k,v in curves.items()])
-    blink = [[0,1], [1.1,1], [1.19,0], [1.25,0], [1.39,1], [5,1]]
     ir["motions"] = [
         clip("Idle", 5, Breath=[[0,0],[1.3,.5],[2.45,1],[3.6,.48],[5,0]],
-             AngleX=[[0,0],[1.5,-5],[3.4,4],[5,0]], BodyAngleX=[[0,0],[2,.9],[4,-.4],[5,0]],
-             EyeLOpen=blink, EyeROpen=blink),
+             AngleX=[[0,0],[1.5,-5],[3.4,4],[5,0]], BodyAngleX=[[0,0],[2,.9],[4,-.4],[5,0]]),
         clip("Nod", 2, AngleY=[[0,0],[.44,6],[.82,-19],[1.36,4],[2,0]],
              MouthForm=[[0,0],[.9,.9],[2,0]]),
         clip("Talk", 1.6, MouthOpenY=[[0,0],[.12,.56],[.25,.87],[.37,.09],[.50,.44],[.65,0],
@@ -114,7 +135,7 @@ def performance(ir):
 def build_scene(image, plan, build, source, qa):
     # Fit the complete scene into one editable atlas, including all alternate shapes.
     for limit in (1800, 1440, 1100, 800):
-        name, head, slots, original, pieces = read_art(image, plan, max_side=limit)
+        name, head, _, original, pieces = read_art(image, plan, max_side=limit)
         for size in (512, 1024, 2048):
             positions = layout(pieces,size)
             if positions:
@@ -131,12 +152,10 @@ def build_scene(image, plan, build, source, qa):
               parts=[dict(id="Part"+g,name=g) for g in groups],
               links=[["Param"+k, "Param"+v] for k,v in (("AngleX","AngleY"),("EyeBallX","EyeBallY"),
                     ("MouthForm","MouthOpenY"))],
-              roles=[dict(id="EyeBlink",ids=["ParamEyeLOpen","ParamEyeROpen"]),
-                     dict(id="LipSync",ids=["ParamMouthOpenY"])])
+              roles=[dict(id="LipSync",ids=["ParamMouthOpenY"])])
     signed = [-1,0,1]
     unit = [0,1]
     angles = [-30,0,30]
-    opening = [0,.12,.45,1]
     keys, defaults = {}, {}
     def param(group, key, values=signed, default=0):
         keys[key], defaults[key] = values, default
@@ -147,12 +166,15 @@ def build_scene(image, plan, build, source, qa):
     param("Body", "Breath", unit)
     param("Body", "HairFront")
     for side in ("L", "R"):
-        param("Eyes", "Eye"+side+"Open", opening, 1)
-        param("Eyes", "Eye"+side+"Smile", unit)
         if any(p.key=="Brow"+side for p in pieces):
             param("Brows", "Brow"+side+"Y")
+    if any(p.kind == "brow" for p in pieces):
+        param("Brows","BrowAngle")
     param("Eyes","EyeBallX")
     param("Eyes","EyeBallY")
+    param("Eyes","EyeBallForm")
+    param("Mouth","MouthX")
+    param("Mouth","MouthPucker",unit)
     param("Mouth","MouthForm")
     param("Mouth","MouthOpenY",[0,.1,.5,1])
     bounds = {None:(0,0,1,1)}
@@ -188,37 +210,38 @@ def build_scene(image, plan, build, source, qa):
     warp("BodyMotion", "Head", None, ["BodyAngleX","Breath"], body)
     warp("Tilt","Head","BodyMotion",["AngleZ"],tilt)
     warp("Perspective","Head","Tilt",["AngleX","AngleY"],turn)
-    for side, rect in zip(("R","L"), slots):
-        def close(x,y,a,rect=rect):
-            center = rect[1]+.64*(rect[3]-rect[1])
-            return x, center + (y-center)*(.045+.955*a)
-        warp("Lid"+side,"Eye"+side,"Perspective",["Eye"+side+"Open"],close,rect,(3,3))
+    mouth = next(p for p in pieces if p.kind == "cavity")
+    mh, mw = mouth.pixels.shape[:2]
+    center = mouth.x + mw*.5
+    def shape_mouth(x, y, offset, pucker):
+        # Both the lip line and the open mouth share the same asymmetry and width.
+        u = (x-center)/mw
+        return (center + (x-center)*(1-.42*pucker) + .13*mw*offset,
+                y - .15*mw*offset*u)
+    warp("MouthShape","Mouth","Perspective",["MouthX","MouthPucker"],shape_mouth,
+         (mouth.x-mw*.5,mouth.y-mh*.5,mouth.x+mw*1.5,mouth.y+mh*1.5),(3,3))
 
     def bind(p):
-        parent = "Lid"+p.side if p.kind == "open" else "Perspective"
+        parent = "MouthShape" if p.kind in ("lips","cavity") else "Perspective"
         h,w = p.pixels.shape[:2]
         cols,rows = max(6,math.ceil(w/48)),max(5,math.ceil(h/48))
         xx,yy,triangles = geometry(w,h,cols,rows)
         x,y = xx+p.x, yy+p.y
         px,py = local(parent,x,y)
         nx, ny = xx/w*2-1, yy/h
-        eye = "Eye"+p.side
-        axes = {"open":[eye+"Open"],"iris":["EyeBallX","EyeBallY",eye+"Open"],
-                "blink":[eye+"Open",eye+"Smile"],"smile":[eye+"Open",eye+"Smile"],
+        axes = {"open":[],"iris":["EyeBallX","EyeBallY","EyeBallForm"],
                 "lips":["MouthOpenY","MouthForm"],"cavity":["MouthOpenY","MouthForm"],
-                "brow":["Brow"+p.side+"Y"],"lock":["HairFront"],"fixed":["HairFront"]}[p.kind]
+                "brow":["Brow"+p.side+"Y","BrowAngle"],"lock":["HairFront"],"fixed":["HairFront"]}[p.kind]
         def deform(*values):
-            a = values[0]
+            a = values[0] if values else 0.
             X,Y = x,y
             alpha = 1.
-            if p.kind in ("open","iris"):
-                alpha = min(1.,values[-1]/.12)
-                if p.kind == "iris":
-                    X,Y = x+.106*w*a, y-.065*h*values[1]
-            elif p.kind in ("blink","smile"):
-                alpha = max(0, 1-a/.12) * (values[1] if p.kind=="smile" else 1-values[1])
+            if p.kind == "iris":
+                X = x+.106*w*a + (xx-w*.5)*.14*values[2]
+                Y = y-.065*h*values[1] + (yy-h*.5)*.14*values[2]
             elif p.kind == "brow":
-                Y = y - fh*.019*a
+                inner = -nx if p.side == "L" else nx
+                Y = y - fh*.019*a + inner*w*.1*values[1]
             elif p.kind == "lips":
                 alpha = 1-min(1.,a/.10)
                 X = x + nx*.15*w*values[1]

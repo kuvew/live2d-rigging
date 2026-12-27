@@ -54,23 +54,6 @@ def matte(image, background, tolerance):
     image[mask] = 0
 
 
-def make_lid(w, h, ink, smile, side):
-    """A tapered, anti-aliased stroke inside the source orbit, with an outer lash."""
-    out = np.zeros((h * 4, w * 4, 4), np.uint8)
-    u = np.linspace(-1, 1, 60)
-    x = w * 4 * (.5 + (.435 if side == "L" else -.435) * u)
-    y = h * 4 * ((.51 + .19 * u**2) if smile else (.69 - .125 * u**2))
-    y -= h * .24 * u**5
-    thickness = max(2, min(h * .18, w * .105)) * (1 - .89 * u**6) * (1.36 if smile else 1.) * (1 + .38*u)
-    pts = np.stack([np.r_[x, x[::-1]], np.r_[y - thickness, (y + thickness)[::-1]]], axis=-1)
-    cv2.fillPoly(out, [np.rint(pts).astype(np.int32)], (*map(int, ink), 255))
-    for k in (49, 54):
-        tip = x[k] + (.31 if side=="L" else -.31)*w
-        lash = [[x[k-3],y[k-3]], [tip,y[k]-.32*h], [x[k+2],y[k+2]]]
-        cv2.fillPoly(out, [np.int32(lash)], (*map(int,ink),255))
-    return cv2.resize(out, (w, h), interpolation=cv2.INTER_AREA)
-
-
 def oral_cavity(w, h):
     y, x = np.mgrid[:h, :w]
     u = ((x + .5) / w - .5) * 2.12
@@ -159,8 +142,6 @@ def read_art(image: Path, plan: dict, max_side=1800):
         w, h = x1-x, y1-y
         group = "Eye" + side
         eye = take(rect, group, e.get("outline"))
-        ink = eye[:, :, :3].reshape(-1, 3)
-        ink = color(e["ink"]) if "ink" in e else ink[np.argmin(ink.astype(float).sum(axis=1))]
         # Separate iris pigment from the eye plate, retaining the original neutral composite.
         i0, j0, i1, j1 = box(e["iris"], "visible iris")
         require(x <= i0 < i1 <= x1 and y <= j0 < j1 <= y1, "Iris must lie inside its eye.")
@@ -175,7 +156,7 @@ def read_art(image: Path, plan: dict, max_side=1800):
         require((iris[:, :, 3] > 128).sum() >= 6, "Iris mask is empty")
         white = color(e.get("sclera", "#f5edf0"))
         ir[mask >= .92, :3] = white
-        # Keep the iris round. The lid deforms the visible opening, not the iris itself.
+        # The original open eye clips the iris during gaze changes.
         opening = eye.copy()
         if "aperture" in e:
             aperture = polygon(e["aperture"], "eye opening")[y:y1, x:x1]
@@ -189,8 +170,6 @@ def read_art(image: Path, plan: dict, max_side=1800):
         pieces.extend([Piece("Rim"+side, group, x, y, eye, "open", side),
                        Piece("Open"+side, group, x, y, opening, "open", side),
                        Piece("Iris"+side, group, i0, j0, iris, "iris", side)])
-        for smile, key in enumerate(("Blink", "Smile")):
-            pieces.append(Piece(key+side, group, x, y, make_lid(w, h, ink, smile, side), key.lower(), side))
         if e.get("brow"):
             bb = box(e["brow"], "brow")
             pieces.append(Piece("Brow"+side, "Brows", *bb[:2], take(bb, "brow", e.get("browOutline")), "brow", side))

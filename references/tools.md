@@ -47,7 +47,7 @@ New-Item -ItemType Directory -Path $qa -Force | Out-Null
 | --- | --- |
 | `rest` | 預設姿勢。先看 `manifest.json` 內實際參數 ID、範圍、預設值和畫布。`dump.json` 另含網格、UV、遮罩、頂點、繪製順序和本機路徑。只供內部檢查。 |
 | `turn`、`sweep` | 依 ParamAngleX/Y 實際範圍做 11 姿勢或橢圓掃描。sweep 另有 GIF，不含物理。角色只綁一軸時改用自訂姿勢。 |
-| `eyes` | 標準左右眼開度從預設降到最小，交叉測眼球水平與垂直視線。預設值若非正常睜眼、單眼特殊或方向相反，依實測改用自訂參數。 |
+| `eyes` | 單圖睜眼版測試居中和四向視線。已有眼皮開合參數的模型會交叉測試開度與視線。 |
 | `eyelids` | [閉眼製作與驗收](closed-eyes.md) 用的 15 個定格。測開度與笑意、近閉切換、半瞇和左右單眼。需要標準 `ParamEyeLOpen`、`ParamEyeROpen`、`ParamEyeLSmile`、`ParamEyeRSmile`，開度預設 1、笑意預設 0，皆能取 0 到 1。特殊模型改用 `--poses`。 |
 | `expressions` | 按 FileReferences.Expressions 讀到的名稱，從預設值套單一表情的 Add、Multiply、Overwrite。未綁定 ID 和超界截限逐項記在 warnings。對照 `poses.json` 請求值與 `manifest.json` 實際值。無淡入、眨眼或說話疊加。 |
 | `--poses $path` | 取代預設組合。UTF-8 JSON 陣列，每項有唯一名稱與參數，例 `[{"name":"half","params":{"ParamEyeLOpen":0.5,"ParamEyeROpen":0.5}}]`。實際 ID 不合時先改輸入。 |
@@ -56,6 +56,8 @@ New-Item -ItemType Directory -Path $qa -Force | Out-Null
 - `dump_pose.cjs` 和 `raster.py` 是預覽內部工具。頂點與參數由 Core 求值，軟體光柵化近似一般混合與遮罩。進階混合、離屏群組、取樣及不同遮罩解析度可能與播放器有差異。沒有模擬時間軸、物理或音訊。檢查所有警示，再依 [動作與驗收](performance.md) 實測。
 
 ## 閉眼量測
+
+限已綁定閉眼的模型。單圖預設不建立 `EyeBlink` 群組、眼皮參數或閉眼圖層。保留 `LipSync` 與視線即可，跳過 `eyelids` 和閉眼量測。
 
 先從 `rest/dump.json` 查圖層 ID、定位兩眼。以模型畫布座標設定 `$eyeCrop`，範圍需包含兩眼、眉毛、髮絲與眼下。用同一顆鏡頭核對 [普通閉眼、閉眼笑與單眼](closed-eyes.md)。
 

@@ -1,4 +1,4 @@
 interface:
   display_name: "Live2D 角色製作與綁定"
-  short_description: "從單張立繪自動準備工具、拆件綁定並交付 Live2D 工程與播放包"
-  default_prompt: "請用 $live2d-rigging 把這張立繪做成可以眨眼、轉頭、對嘴的 Live2D 模型，檢查結果後交付編輯工程、播放包和預覽。"
+  short_description: "從單張立繪製作 Live2D 工程與播放包，含 16 種睜眼表情，閉眼另行處理"
+  default_prompt: "請用 $live2d-rigging 把這張立繪做成可以移動視線、轉頭、對嘴的 Live2D 模型，檢查結果後交付編輯工程、播放包和預覽。"

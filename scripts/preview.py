@@ -92,16 +92,17 @@ def preset(args, runtime, params, warnings):
     if args.preset == "eyes":
         opens = [k for k in ["ParamEyeLOpen", "ParamEyeROpen"] if k in params]
         gaze = ["ParamEyeBallX", "ParamEyeBallY"]
-        require(opens and any(k in params for k in gaze), "Supply --poses with this model's actual blink and gaze IDs")
+        require(any(k in params for k in gaze), "Supply --poses with this model's actual gaze IDs")
         items = []
-        for level in [1, .5, .2, 0]:
+        for level in ([1, .5, .2, 0] if opens else [1]):
             for direction in ["center", "left", "right", "up", "down"]:
                 x, y = {"center": (0,0), "left": (-1,0), "right": (1,0), "up": (0,1), "down": (0,-1)}[direction]
                 if (x and gaze[0] not in params) or (y and gaze[1] not in params):
                     continue
                 op = {k: params[k]["min"] + level*(params[k]["default"]-params[k]["min"]) for k in opens}
                 op.update({k: params[k]["min" if z < 0 else "max"] for k,z in zip(gaze, (x,y)) if z})
-                items.append({"name": f"open{level:g}-{direction}", "params": op})
+                prefix = f"open{level:g}" if opens else "gaze"
+                items.append({"name": f"{prefix}-{direction}", "params": op})
         return items
     keys = ("ParamAngleX", "ParamAngleY")
     require(all(k in params for k in keys), "Supply --poses with the actual head turn parameters")

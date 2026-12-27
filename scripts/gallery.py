@@ -114,7 +114,7 @@ def generate(build, model, out):
         require(raw.startswith(b"\x89PNG\r\n\x1a\n"), "Expected PNG texture")
         data["art"].append("data:image/png;base64," + base64.b64encode(raw).decode("ascii"))
     labels = {e["id"]: e.get("label", e["id"]) for e in rig.get("expressions", [])}
-    data["expressions"] = [{"name": labels.get(name, name), "values": values}
+    data["expressions"] = [{"id": name, "name": labels.get(name, name), "values": values}
                            for name, values in rt.expressions]
     data["motions"] = motion_data(rt, rig)
     # Escape the HTML parser's script terminator even inside application/json.

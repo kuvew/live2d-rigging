@@ -121,15 +121,19 @@ def audit(rt, build, rig, params):
 
 def pose_list(rt, params, warnings):
     samples = [
-        ("Neutral", {}), ("Blink", {"EyeLOpen": 0, "EyeROpen": 0}),
-        ("Wink L", {"EyeLOpen": 0, "EyeLSmile": 1}), ("Wink R", {"EyeROpen": 0, "EyeRSmile": 1}),
+        ("Neutral", {}),
         ("Gaze -X", {"EyeBallX": -1}), ("Gaze +X", {"EyeBallX": 1}),
+        ("Gaze -Y", {"EyeBallY": -1}), ("Gaze +Y", {"EyeBallY": 1}),
         ("Mouth open", {"MouthOpenY": 1}), ("Tilt", {"AngleZ": -24}),
-        ("Turn", {"AngleX": 24, "AngleY": -10}), ("Half blink", {"EyeLOpen": .5, "EyeROpen": .5}),
+        ("Turn -X", {"AngleX": -24, "AngleY": 10}), ("Turn +X", {"AngleX": 24, "AngleY": -10}),
     ]
     poses = [dict(name=name, params={"Param" + k: v for k, v in values.items()}) for name, values in samples]
     expressions = preview.preset(SimpleNamespace(poses=None, preset="expressions"), rt, params, warnings)
     for item in expressions:
+        if item["name"] == "neutral":
+            require(all(params[k]["default"] == v for k, v in item["params"].items()), "Neutral pose changed")
+            poses[0]["params"] = item["params"]
+            continue
         poses.append(dict(name="Expression " + item["name"], params=item["params"]))
     return poses
 
@@ -257,11 +261,8 @@ def render_sheet(dump, rig, output, using_core, warnings):
                    for m, s in zip(dump["drawables"], pose["drawables"])}
         iris = {side: visible["ArtMeshIris"+side] for side in "LR"}
         for side in "LR":
-            opened = pose["params"].get(f"ParamEye{side}Open", 1)
-            if opened == 0 and iris[side] > .01:
-                warnings.append(f"{name}: iris {side} remains enabled at full closure")
-            if opened == 1 and iris[side] < .01:
-                warnings.append(f"{name}: iris {side} missing at full opening")
+            if iris[side] < .99:
+                warnings.append(f"{name}: iris {side} faded in an open-eye pose")
         if name == "Mouth open" and (not changed or visible["ArtMeshCavity"] < .01):
             warnings.append("Review mouth opening and cavity visibility")
         records.append(dict(name=name, params=pose["params"], changed_pixels=changed, flipped_triangles=flips,
