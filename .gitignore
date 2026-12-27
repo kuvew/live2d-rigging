@@ -1,0 +1,38 @@
+# Local configuration and Python environments
+local-tools.json
+.env
+.env.*
+.venv/
+__pycache__/
+*.py[cod]
+
+# Character projects, QA and delivery files
+*.psd
+*.psb
+*.cmo3
+*.can3
+*.moc3
+*.model3.json
+*.exp3.json
+*.motion3.json
+*.physics3.json
+*.cdi3.json
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.gif
+*.mp4
+*.zip
+dump.json
+art/
+qa/
+delivery/
+runtime/
+
+# External SDKs and weights
+sdk/
+live2dcubismcore*.js
+*.safetensors
+*.ckpt
+node_modules/

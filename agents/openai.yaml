@@ -1,0 +1,4 @@
+interface:
+  display_name: "Live2D 角色製作與綁定"
+  short_description: "See-through 拆件、Cubism 綁定、逐一審查表情與匯出驗證"
+  default_prompt: "請用 $live2d-rigging 檢查我提供的素材，從適合的階段開始製作或修改這個角色的 Live2D 模型。"
